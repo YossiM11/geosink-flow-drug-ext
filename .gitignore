@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+reference/
+data/
+.DS_Store
+CLAUDE.md
