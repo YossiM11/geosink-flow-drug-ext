@@ -225,3 +225,7 @@ reference/
 data/
 .DS_Store
 CLAUDE.md
+
+# drug-ext: run outputs, local env
+logs/
+scratch/

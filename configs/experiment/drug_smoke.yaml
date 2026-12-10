@@ -1,0 +1,12 @@
+# @package _global_
+# New file (drug-ext): tiny CPU run of the flow, to check the pipeline end to end.
+# Usage: python scripts/train_flow.py experiment=drug_smoke ae_model_ckpt=/path/to/ae/best.ckpt
+name: "drug_flow_smoke"
+trainer:
+  max_epochs: 4
+  check_val_every_n_epoch: 2
+data:
+  batch_size: 32
+callbacks:
+  early_stopping:
+    patience: 1000   # never stop a smoke run early

@@ -1,0 +1,112 @@
+# @package _global_
+# Adapted from reference/geosink-drug-ot/runner/config/pdo_csignal_dyn.yaml (lab code, a694614).
+# Used by scripts/train_flow.py (stage 2: conditional UOT flow + growth model).
+# Changes (drug-ext) are marked "MODIFIED (drug-ext)". Every other value is the lab's,
+# including the flow_matcher and growth_model defaults.
+
+# specify here default training configuration
+defaults:
+  - log_dir: default.yaml
+  - launcher: null
+  - logger: csv.yaml        # MODIFIED (drug-ext): was wandb.yaml. CSV logs val metrics locally; use `logger=wandb` to switch.
+  - trainer: default        # MODIFIED (drug-ext): was gpu. CPU for laptop development; use `trainer=gpu` on Colab/YCRC.
+  - callbacks: default.yaml
+  - paths: default
+  - hydra: default.yaml
+  - data: drug.yaml         # MODIFIED (drug-ext): was pdo_module.yaml (csignal/perturb_seq alternatives removed).
+  - _self_
+  - experiment: null
+
+ckpt_path: null
+# Path to the stage-1 AE checkpoint (a .ckpt file, or a sweep folder used with pair_parameters_keys).
+# MODIFIED (drug-ext): removed the lab's commented-out cluster path.
+ae_model_ckpt: null
+pair_parameters_keys: null
+plot_every_n_epochs: 20
+uncond: false
+# MODIFIED (drug-ext): new key. If true, validation integrates from the batch's source
+# time (bin k-1) instead of 0. Only matters with pseudo-time bins. See LitFMCond.
+val_use_source_time: false
+callbacks:
+  model_checkpoint:
+    monitor: "val_w2"
+    save_last: false
+    save_top_k: 1
+    # MODIFIED (drug-ext): was every_n_train_steps: 200. On small data, saving by
+    # step count can mean best.ckpt is never written. Check every epoch instead;
+    # the save happens at the end of each validation run.
+    every_n_train_steps: null
+    every_n_epochs: 1
+    filename: "best"  # Specify the name for the best checkpoint
+  early_stopping:
+    monitor: "val_w2"
+    patience: 50
+    mode: "min"
+    check_on_train_epoch_end: False
+
+trainer:
+  accumulate_grad_batches: 4 # good to have multiple treatments per backprop.
+  max_epochs: 100
+  check_val_every_n_epoch: 10
+  gradient_clip_val: 1.0
+  gradient_clip_algorithm: "norm"
+  log_every_n_steps: 10
+
+# MODIFIED (drug-ext): removed the `logger.wandb` overrides (group/job_type/offline),
+# since the default logger is now CSV. Pass them on the command line when using wandb.
+
+optimizer:
+  _target_: torch.optim.AdamW
+  lr: 0.001
+  weight_decay: 0.0001
+
+
+model:
+  _target_: geosink.models.models.CondVectorField   # MODIFIED (drug-ext): was src.models.models.CondVectorField
+  dim_emb_time: 256
+  w: 256
+  n_layers: 4
+
+
+emb_path: null # Not used for now. This was for pdo cond. emb.
+
+flow_matcher:
+  ot_method: "unbalanced" # "unbalanced" # "exact"
+  sigma: 1.0
+  reg: 0.5 # only for unbalanced.
+  reg_m: 1.0 # only for unbalanced. # 0.5, 1, 1.5
+  # NOTE (drug-ext, no change): n_bins/bin_axis/bin_penalty add a cost penalty
+  # over bins along latent axis 0 inside the OT plan. This is separate from the
+  # data's MELD pseudo-time bins (data.use_pseudo_time_bins), and it is not in
+  # the paper. Set bin_penalty: 0.0 to turn it off.
+  n_bins: 5
+  bin_axis: 0
+  bin_penalty: 0.01
+  growth_mass_weight: 1.0  # 0.0 = uniform (growth rate ignored), 1.0 = full growth rate influence
+
+# Growth rate model configuration
+growth_model:
+  use_growth_model: true
+  layers: [64, 32]
+  activation: "ReLU"
+  use_time: true
+  mass_penalty_weight: 0.01
+
+
+# path to original working directory
+# hydra hijacks working directory by changing it to the new log directory
+# https://hydra.cc/docs/next/tutorials/basic/running_your_app/working_directory
+original_work_dir: ${hydra:runtime.cwd}
+
+# seed for random number generators in pytorch, numpy and python.random
+seed: 42
+
+# default name for the experiment, determines logging folder path
+# (you can overwrite this name in experiment configs)
+name: "drug_flow"   # MODIFIED (drug-ext): was "default".
+task_name: ${name}
+saving_cwd: null
+# default to old behavior, change working directory to experimental directory
+hydra:
+  job:
+    chdir: True

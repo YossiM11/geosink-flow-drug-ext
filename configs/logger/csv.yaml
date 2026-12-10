@@ -1,0 +1,7 @@
+# New file (drug-ext), not in the lab code. Local CSV logging: val_w1/val_w2 and the
+# per-condition metrics are written to <run dir>/csv/version_*/metrics.csv.
+# (In the lab setup, `~logger` disables wandb but then validation metrics are not visible.)
+csv:
+  _target_: lightning.pytorch.loggers.CSVLogger
+  save_dir: "${paths.output_dir}"
+  name: csv

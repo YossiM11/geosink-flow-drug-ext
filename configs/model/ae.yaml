@@ -1,0 +1,10 @@
+# Copied from reference/geosink-drug-ot/runner/config/model/ae.yaml (lab code, a694614). Changes (drug-ext): none.
+_target_: src.models.models.AEDist
+# _partial_: true
+emb_dim: 32
+w: 64
+dist_reg: True
+dist_reg_weight: 1.0
+norm_dist_type: null # "log", "z_score", "min_max", "none"
+activation_fn:
+  _target_: torch.nn.ReLU

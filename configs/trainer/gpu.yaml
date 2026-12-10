@@ -1,0 +1,6 @@
+# Copied from reference/geosink-drug-ot/runner/config/trainer/gpu.yaml (lab code, a694614). Changes (drug-ext): none.
+defaults:
+  - default
+
+accelerator: gpu
+devices: 1
