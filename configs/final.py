@@ -34,7 +34,7 @@ AE = dict(epochs=50, batch_size=512,       # batch_size = cells per heat-geodesi
           knn=5, tau=5.0, alpha=5.0)
 
 # ---------------- stage 2: flow ----------------
-FLOW = dict(epochs=40, batch_size=64, val_every=10,
+FLOW = dict(epochs=20, batch_size=64, val_every=5,
             val_frac=0.1, val_batches=50,  # validation = 10% of TRAINING-drug cells (held-out drugs never used to pick checkpoints)
             lr=1e-3, weight_decay=1e-4, accumulate_grad_batches=4, patience=50,
             width=256, n_layers=4, dim_emb_time=256,
