@@ -34,14 +34,13 @@ AE = dict(epochs=50, batch_size=512,       # batch_size = cells per heat-geodesi
           knn=5, tau=5.0, alpha=5.0)
 
 # ---------------- stage 2: flow ----------------
-FLOW = dict(epochs=40, batch_size=64, val_every=5,
+FLOW = dict(epochs=40, batch_size=64, val_every=10,
             val_frac=0.1, val_batches=50,  # validation = 10% of TRAINING-drug cells (held-out drugs never used to pick checkpoints)
             lr=1e-3, weight_decay=1e-4, accumulate_grad_batches=4, patience=50,
             width=256, n_layers=4, dim_emb_time=256,
-            ot_method="unbalanced", sigma=1.0, reg=0.5, reg_m=1.0,
-            n_bins=5, bin_axis=0, bin_penalty=0.01,   # lab's latent-axis bin penalty inside the OT cost (not the MELD bins)
+            ot_method="unbalanced", sigma=0.1, reg=0.1, reg_m=1.0,
+            n_bins=5, bin_axis=0, bin_penalty=0.001,   # lab's latent-axis bin penalty inside the OT cost (not the MELD bins)
             growth_mass_weight=1.0, growth_layers=[64, 32], mass_penalty_weight=0.01)
-FLOW.update(sigma=0.1, reg=0.1, bin_penalty=0.001, epochs=100, val_every=10)   # final setting (was the oracle ablation)
 FLOW_TAG  = "_s01"  # suffix for flow folders: flows with these settings are saved (and reused) under ..._ct_s01
 FLOW_ONLY = []      # e.g. ["oracle"]: train/evaluate flows only for these embeddings ([] = all)
 CT_OT = True        # OT pairs cells only within the same cell type
