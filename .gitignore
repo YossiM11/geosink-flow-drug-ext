@@ -8,3 +8,5 @@ lightning_logs/
 *.ckpt
 *.pkl
 reference/
+CLAUDE.md
+__pycache__/

@@ -1,5 +1,0 @@
-# Copied from reference/geosink-drug-ot/runner/config/callbacks/rich_progress_bar.yaml (lab code, a694614). Changes (drug-ext): none.
-# https://lightning.ai/docs/pytorch/latest/api/lightning.pytorch.callbacks.RichProgressBar.html
-
-rich_progress_bar:
-  _target_: lightning.pytorch.callbacks.RichProgressBar
