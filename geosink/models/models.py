@@ -1,28 +1,18 @@
 # -----------------------------------------------------------------------------
 # Copied from reference/geosink-drug-ot/src/models/models.py (lab code, a694614).
-# Changes (drug-ext), each marked "MODIFIED (drug-ext)" below:
-#   1. imports renamed `src.` -> `geosink.`
-#   2. removed two unused imports (losses.py, torchheat.py) so those files
-#      don't need to be copied. No class or function was changed.
+# Changes (drug-ext):
+#   1. imports renamed `src.` -> `geosink.`; removed unused imports (losses.py,
+#      torchheat.py, Sampler, Iterator, TransformerEncoderLayer, KLDivLoss,
+#      MSELoss, sqrt, os, nn) and the unused DATA_DIR variable.
+#   2. REMOVED `MLPVectorField` (unconditional vector field for the lab's toy
+#      examples; the drug flow uses CondVectorField).
+#   3. AEDist.loss_function: removed two dead lines that set loss_recon and
+#      loss_dist to 0 before overwriting them.
+#   Every other class and method is unchanged.
 # -----------------------------------------------------------------------------
 import torch
-from torch.utils.data import Sampler
 import numpy as np
-from typing import Iterator
-# MODIFIED (drug-ext): unused import removed (nothing in this file uses it;
-# avoids copying src/models/losses.py and src/torchheat.py).
-# from src.models.losses import compute_corr, HeatKernelLoss
-from torch.nn import TransformerEncoderLayer
-from torch import nn
-# MODIFIED (drug-ext): unused import removed (see above).
-# from src.torchheat import HeatKernelGaussian
-from torch.nn import KLDivLoss, MSELoss
-from math import sqrt
 import lightning as L
-import os
-
-DATA_DIR = os.getenv("DATA_DIR", default=None)
-
 
 class WrapperCondV(torch.nn.Module):
     """Wraps model to torchdyn compatible format."""
@@ -99,35 +89,6 @@ class CondVectorField(torch.nn.Module):
         treat_emb = treat_emb.squeeze(0).expand(x.size(0), -1)
         aug_state = self.proj_concat(x, treat_emb, time_emb)
         return self.net(aug_state)
-
-
-class MLPVectorField(torch.nn.Module):
-    """Time varying MLP to approximate a vector field."""
-
-    def __init__(
-        self, dim, out_dim=None, w=64, activation_fn=torch.nn.SELU(), time_emb_dim=32
-    ):
-        super().__init__()
-        if out_dim is None:
-            out_dim = dim
-
-        self.emb_time = torch.nn.Sequential(
-            GaussianFourierProjection(embed_dim=time_emb_dim),
-            torch.nn.Linear(time_emb_dim, time_emb_dim),
-        )
-        self.net = torch.nn.Sequential(
-            torch.nn.Linear(dim + time_emb_dim, w),
-            activation_fn,
-            torch.nn.Linear(w, w),
-            activation_fn,
-            torch.nn.Linear(w, out_dim),
-        )
-
-    def forward(self, x, t):
-        emb_t = self.emb_time(t)
-        state = torch.cat([x, emb_t], dim=-1)
-        return self.net(state)
-
 
 class MLP(torch.nn.Module):
     def __init__(self, dim, out_dim=None, w=64, activation_fn=torch.nn.ReLU()):
@@ -241,7 +202,7 @@ class LitAE(L.LightningModule):
         dist_t = dist_t.float().to(device)
         dist_t = torch.sqrt(dist_t)
 
-        if noise is not None: 
+        if noise is not None:
             model_input = data + torch.randn_like(data) * noise
         else:
             model_input = data

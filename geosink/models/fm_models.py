@@ -19,47 +19,31 @@ import os
 from typing import Tuple, Optional
 
 import lightning as L
-# MODIFIED (drug-ext): matplotlib/seaborn were only used by the removed
-# csignal_plot_function.
-# import matplotlib.pyplot as plt
 import numpy as np
 import ot
 import pandas as pd
-# import seaborn as sns
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torchdyn.core import NeuralODE
 
-# MODIFIED (drug-ext): PDO/CSignal constants were only used by the removed
-# one-hot embedder and CSignal classes.
-# from src.data.constants import (CONTROL_PDO, CSIGNAL_CLONE_INDX_INV,
-#                                 CSIGNAL_TREAT_INDX_INV, PDO_SYMBOL_TO_NAME)
 from geosink.models.models import WrapperCondV
-
-DATA_DIR = os.getenv("DATA_DIR", default=None)
-# MODIFIED (drug-ext): only used by the removed LitFMPerturb.fit_grn.
-# from sklearn import linear_model
-
-# MODIFIED (drug-ext): dataset-specific condition embedders, not copied.
-# from src.data.csignal_data import CSignalCondEmb
-# from src.data.perturb_seq_data import GeneEmbedding
 
 
 class GrowthRateModel(nn.Module):
     """Growth rate model that predicts mass/growth rate for source points"""
-    
+
     def __init__(self, feature_dims, condition_dims, layers=[64], activation='ReLU', use_time=True):
         super().__init__()
         input_dim = feature_dims + condition_dims + (1 if use_time else 0)
         self.use_time = use_time
-        
+
         mlp = [nn.Linear(input_dim, layers[0]), getattr(nn, activation)()]
         for i in range(len(layers) - 1):
             mlp += [nn.Linear(layers[i], layers[i+1]), getattr(nn, activation)()]
         mlp += [nn.Linear(layers[-1], 1), nn.Softplus()]  # ensure positive output
         self.mlp = nn.Sequential(*mlp)
-    
+
     def forward(self, x, cond=None, t=None):
         if cond is not None:
             if cond.dim() == 1:
@@ -67,7 +51,7 @@ class GrowthRateModel(nn.Module):
             if cond.shape[0] != x.shape[0]:
                 cond = cond.repeat(x.shape[0], 1)
             x = torch.cat([x, cond], dim=-1)
-        
+
         if self.use_time and t is not None:
             # Handle scalar values (int/float)
             if isinstance(t, (int, float)):
@@ -83,9 +67,9 @@ class GrowthRateModel(nn.Module):
                 else:
                     # Multiple time values, just add dimension
                     t = t.unsqueeze(1)
-            
+
             x = torch.cat([x, t], dim=-1)
-        
+
         out = self.mlp(x)
         return out
 
@@ -138,12 +122,12 @@ class BaseFM(L.LightningModule):
         self.plot_every_n_epochs = plot_every_n_epochs
         self.use_growth_model = use_growth_model
         self.growth_mass_penalty_weight = growth_mass_penalty_weight
-        
+
         if self.emb_path is not None:
             self.df_emb = pd.read_csv(self.emb_path, sep=";")
         if self.model_ae:
             self.model_ae.eval()
-        
+
         # Initialize growth model if needed
         self.growth_model = None
         if self.use_growth_model:
@@ -152,7 +136,7 @@ class BaseFM(L.LightningModule):
             self._growth_model_layers = growth_model_layers
             self._growth_model_activation = growth_model_activation
             self._growth_model_use_time = growth_model_use_time
-        
+
         self.save_hyperparameters()
 
     @property
@@ -186,7 +170,7 @@ class BaseFM(L.LightningModule):
             optimizer = optimizer_class(all_params, **optimizer_kwargs)
         else:
             optimizer = self.optimizer
-        
+
         return {
             "optimizer": optimizer,
             "lr_scheduler": {
@@ -351,8 +335,7 @@ class LitFMCond(BaseFM):
             **kwargs,
         )
         # MODIFIED (drug-ext): was `CondEmbedder(emb_type="one_hot", ...)`, hard-coded
-        # to the 6 PDO drugs. The embedding is now injected (e.g. one-hot, Morgan
-        # fingerprint or ChemBERTa drug embeddings from drugembed/).
+        # to the 6 PDO drugs. The embedding is now injected.
         self.cond_emb = cond_emb
         # MODIFIED (drug-ext): if True, validation integrates from the batch's
         # source time (bin k-1) instead of 0. It only matters with pseudo-time
@@ -370,7 +353,7 @@ class LitFMCond(BaseFM):
                 activation=self._growth_model_activation,
                 use_time=self._growth_model_use_time,
             ).to(self.device)
-            
+
             if hasattr(self.flow_matcher, 'growth_model'):
                 self.flow_matcher.growth_model = self.growth_model
 
@@ -432,8 +415,3 @@ class LitFMCond(BaseFM):
         )
 
         return {"loss": loss}
-
-
-# MODIFIED (drug-ext): REMOVED `LitFMPerturb` (lab lines 590-665). It is a
-# LitFMPDO with a Perturb-seq gene embedding (GeneEmbedding) plus `fit_grn`. A
-# LitFMCond with a different `cond_emb` now covers that use.
