@@ -1,3 +1,5 @@
+Purpose: Extending Krishnaswamy Lab's Geosinkhorn Flow method to more robustly model drug perturbations & be able to generalize to unseen drugs use drug embeddings that meaningfully capture present biology.
+
 ## Repository layout
 
 | Folder | What it holds |
